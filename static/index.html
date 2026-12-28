@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DanceOS</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body data-stage="BREAKDOWN_50">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">DanceOS</span>
+      <span class="brand-sep">/</span>
+      <span id="danceTitle" class="dance-title">Choose a reference</span>
+      <span id="danceBpm" class="bpm-readout">-- BPM</span>
+    </div>
+
+    <nav class="stage-switch" aria-label="Learning stages">
+      <button type="button" class="stage-btn" data-stage="OBSERVE"><span class="lbl-full">Observe (1.0×)</span><span class="lbl-short">Observe</span></button>
+      <button type="button" class="stage-btn is-active" data-stage="BREAKDOWN_50"><span class="lbl-full">Break Down (0.5×)</span><span class="lbl-short">Break 0.5×</span></button>
+      <button type="button" class="stage-btn" data-stage="LOCK_GROOVE_75"><span class="lbl-full">Lock Groove (0.75×)</span><span class="lbl-short">Groove</span></button>
+      <button type="button" class="stage-btn" data-stage="CHAIN"><span class="lbl-full">Chain (0.85×)</span><span class="lbl-short">Chain</span></button>
+      <button type="button" class="stage-btn" data-stage="SHOOT_100"><span class="lbl-full">Shoot (1.0×)</span><span class="lbl-short">Shoot</span></button>
+    </nav>
+
+    <div class="top-actions">
+      <button type="button" id="openLibraryBtn" class="btn-secondary">Library</button>
+      <button type="button" id="openDropBtn" class="btn-secondary">Import video</button>
+      <button type="button" id="themeToggle" class="icon-btn" title="Switch theme">◐</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-column">
+      <div id="stageSplit" class="stage-split">
+        <!-- Primary Live / Mirror Stage (bottom 25% PERMANENTLY unobstructed for footwork!) -->
+        <div id="stageFrame" class="stage-frame is-mirrored">
+          <video id="stageBackdropVideo" class="stage-video is-backdrop" playsinline muted loop preload="auto"></video>
+          <video id="webcamVideo" class="stage-video is-webcam" playsinline muted></video>
+          <canvas id="replayFrontCanvas" class="stage-video replay-canvas is-hidden"></canvas>
+          <canvas id="stageOverlay" class="stage-overlay"></canvas>
+
+          <!-- Top-Left Hero 10-ft Gym Beat & Phrase HUD (Apple Fitness+ scale) -->
+          <div class="hud-top-left">
+            <div class="hud-bar-row">
+              <span id="activeBarTitle" class="hud-bar-label">Bar A</span>
+              <span id="activeSpeedBadge" class="hud-speed">50%</span>
+            </div>
+            <div class="beat-strip" aria-label="8-count beat indicator">
+              <span id="beatCountDisplay" class="beat-num">1</span>
+              <div class="beat-pips">
+                <span class="beat-pip is-active"></span>
+                <span class="beat-pip"></span>
+                <span class="beat-pip"></span>
+                <span class="beat-pip"></span>
+                <span class="beat-pip-gap" aria-hidden="true"></span>
+                <span class="beat-pip"></span>
+                <span class="beat-pip"></span>
+                <span class="beat-pip"></span>
+                <span class="beat-pip"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top-Right Hero Lock Ring (Stages 1–4) & Giant 11-ft Shoot Timer Card (Stage 5) -->
+          <div class="hud-top-right">
+            <div class="lock-ring-wrap">
+              <svg class="lock-ring-svg" viewBox="0 0 92 92" aria-hidden="true">
+                <circle class="lock-ring-track" cx="46" cy="46" r="38"></circle>
+                <circle id="lockRingArc" class="lock-ring-arc" cx="46" cy="46" r="38"></circle>
+              </svg>
+              <div class="lock-ring-center">
+                <span id="lockScoreValue" class="lock-score-num">99%</span>
+                <span id="drillStateBadge" class="lock-state" data-tone="locked">LOCKED</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="shoot-hero-hud" aria-label="Recording timer">
+            <span id="shootHeroStatus" class="shoot-hero-pill" data-recording="false">READY</span>
+            <span id="shootHeroClock" class="shoot-hero-clock">00:00</span>
+          </div>
+
+          <span id="chainCamTag" class="cam-stage-tag is-hidden">Your Camera · Reference Hidden</span>
+
+          <!-- Top-Center Coaching Callouts (NEVER covers feet!) -->
+          <div id="rewindBanner" class="rewind-banner" role="status" aria-live="polite">
+            <span class="rewind-icon">↺</span>
+            <span id="rewindBannerText">Drop left hip earlier on Beat 2 · Rewind 2 beats</span>
+          </div>
+
+          <div id="terminalReplayCard" class="replay-banner" role="status" aria-live="polite">
+            <span id="replayBannerTitle" class="replay-tag">4s Replay · One Focus</span>
+            <strong id="replayBannerCue" class="replay-cue">Drop left hip earlier on Beat 2</strong>
+          </div>
+
+          <!-- Real 2nd Camera (45° Depth PiP + Dual-Angle Replay Inset) -->
+          <div id="secondCamPip" class="second-cam-pip" aria-label="Side angle camera">
+            <video id="secondCamVideo" playsinline muted></video>
+            <canvas id="replaySideCanvas" class="pip-replay-canvas is-hidden"></canvas>
+            <canvas id="secondCamOverlay" class="pip-overlay"></canvas>
+            <span id="secondCamLabel" class="pip-label">Side 45°</span>
+            <span id="secondCamDepthBadge" class="pip-depth-badge is-hidden">Depth locked</span>
+          </div>
+        </div>
+
+        <!-- Reference / Side-by-Side Replay Pane -->
+        <div class="ref-pane">
+          <video id="refVideo" class="ref-video" playsinline muted loop preload="auto"></video>
+          <span class="ref-tag">Reference</span>
+        </div>
+      </div>
+
+      <!-- Beat-Aligned Timeline + Quiet Camera Deck -->
+      <div class="timeline-shell">
+        <div class="timeline-meta">
+          <div class="timeline-cue-row">
+            <span id="liveCueText" class="live-cue">Match weight shift at 0.5× speed</span>
+            <span id="timelineClock" class="timeline-clock">0:02.4 / 0:13.2</span>
+          </div>
+          <div class="stage-bar-inline">
+            <button type="button" id="cameraToggleBtn" class="stage-chip">Camera</button>
+            <button type="button" id="mirrorToggleBtn" class="stage-chip is-active">Mirror</button>
+            <button type="button" id="splitToggleBtn" class="stage-chip is-active">Split</button>
+            <button type="button" id="secondCamBtn" class="stage-chip">1 Cam</button>
+            <button type="button" id="swapCamsBtn" class="stage-chip is-hidden">Swap Cams</button>
+            <button type="button" id="soundToggleBtn" class="stage-chip">Muted</button>
+          </div>
+        </div>
+        <div id="timelineTrack" class="timeline-track" role="slider" aria-label="Phrase timeline">
+          <div id="timelineLoopBand" class="timeline-loop-band"></div>
+          <div id="waveformBars" class="waveform-bars"></div>
+          <div id="timelinePlayhead" class="timeline-playhead"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Machined Console (Balanced Proportion — Zero Empty Void) -->
+    <aside class="control-rail">
+      <div class="console-section primary-section">
+        <div class="card-head">
+          <h2 id="stageSubtitle">Live mirror + ghost + auto-rewind</h2>
+          <div id="cleanDots" class="clean-dots" title="Clean reps toward next stage"></div>
+        </div>
+        <button type="button" id="startLearnBtn" class="btn-hero">Start 50% Drill</button>
+        <div id="drillSubLabel" class="console-rep-status">0/2 clean · 50%</div>
+
+        <div data-stage-block="OBSERVE" class="stage-action-row is-hidden">
+          <button type="button" id="readyFromObserveBtn" class="btn-subtle">Ready · Jump to 0.5×</button>
+        </div>
+
+        <div id="takeDecisionBar" class="decision-row is-hidden">
+          <button type="button" id="keepTakeBtn" class="btn-keep">Keep Take</button>
+          <button type="button" id="retakeBtn" class="btn-subtle">Retake</button>
+          <a id="downloadTake" class="btn-subtle is-hidden" download="take.webm" style="grid-column: 1 / -1; text-align: center">Download WebM</a>
+        </div>
+      </div>
+
+      <!-- Stage 1: Observe Gaze Anchor Cue -->
+      <div class="console-section is-hidden" data-stage-block="OBSERVE">
+        <div class="card-head">
+          <h2>Gaze Anchor</h2>
+          <span class="mono-pill">Full speed · 2 plays</span>
+        </div>
+        <p class="guide-copy">Hands-off first. Lock your eyes onto the orange hip &amp; shoulder box—ignore hands and feet until the groove settles.</p>
+      </div>
+
+      <!-- Stage 2 & 3: Musical Phrase Bars -->
+      <div class="console-section" data-stage-block="BREAKDOWN_50,LOCK_GROOVE_75">
+        <div class="card-head">
+          <h2>Phrase Bars</h2>
+          <button type="button" id="skipStageBtn" class="link-btn">Next Stage →</button>
+        </div>
+        <div id="barList" class="bar-list"></div>
+      </div>
+
+      <!-- Stage 2 ONLY: Auto-Stop & 2-Beat Rewind -->
+      <div class="console-section" data-stage-block="BREAKDOWN_50">
+        <div class="card-head">
+          <h2>Auto-Rewind</h2>
+          <label class="switch">
+            <input type="checkbox" id="autoRewindToggle" checked />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <div class="threshold-row">
+          <span>Pass threshold</span>
+          <strong id="thresholdValue">78%</strong>
+        </div>
+        <input type="range" id="thresholdRange" min="65" max="90" value="78" class="range-input" />
+        <button type="button" id="rewindTwoBeatsBtn" class="btn-subtle">Rewind 2 Beats</button>
+      </div>
+
+      <!-- Stage 3: Fading Ghost Opacity & Delayed Replay (zero competing percentages!) -->
+      <div class="console-section is-hidden" data-stage-block="LOCK_GROOVE_75">
+        <div class="card-head">
+          <h2>Guide Visibility</h2>
+          <strong id="fadeOpacityValue" class="mono-pill">Strong</strong>
+        </div>
+        <div class="fade-steps">
+          <span class="fade-step is-active" data-fade="75">Strong</span>
+          <span class="fade-step" data-fade="40">Light</span>
+          <span class="fade-step" data-fade="15">Faint</span>
+          <span class="fade-step" data-fade="0">Off</span>
+        </div>
+        <p class="guide-copy">No mid-bar stops at 0.75×. Each phrase ends with a 1.5 sec self-check and a 4 sec replay calling out one focus.</p>
+        <button type="button" id="previewReplayBtn" class="btn-subtle">Replay Last 4 sec</button>
+      </div>
+
+      <!-- Stage 4: Interleaved Phrase Chaining (True Recall From Memory — Reference Hidden!) -->
+      <div class="console-section is-hidden" data-stage-block="CHAIN">
+        <div class="card-head">
+          <h2>Memory Sequence</h2>
+          <span class="mono-pill">0.85→1.0×</span>
+        </div>
+        <div id="chainStrip" class="chain-strip"></div>
+        <p class="guide-copy" style="margin-top:10px;">Reference video stays hidden during recall. Mixing bars builds real memory faster than repeating one bar 20 times.</p>
+        <div class="threshold-row" style="margin-top:10px;">
+          <span>Subtle glance outline</span>
+          <label class="switch">
+            <input type="checkbox" id="glanceToggle" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Quiet Overall Match Meter (Synced 1:1 with top-right ring) -->
+      <div class="console-section" data-stage-block="BREAKDOWN_50,LOCK_GROOVE_75,CHAIN">
+        <div class="card-head">
+          <h2>Overall Match</h2>
+          <strong id="grooveTimingVal" class="mono-pill is-emerald">Ready</strong>
+        </div>
+        <div class="groove-track"><div id="grooveTimingFill" class="groove-fill" style="width:0%"></div></div>
+      </div>
+
+      <!-- Stage 5: Shoot Mode Framing & Take Export -->
+      <div class="console-section is-hidden" data-stage-block="SHOOT_100">
+        <div class="card-head">
+          <h2>Camera Placement</h2>
+          <span id="shootCamBadge" class="mono-pill">9:16 · Main</span>
+        </div>
+        <p id="framingGuideText" class="guide-copy">Place camera ~11 ft back at waist height. Align head under crown arc and shoes on floor line.</p>
+        <div class="threshold-row" style="margin-bottom:10px;">
+          <span>Passive 45° corner check</span>
+          <label class="switch">
+            <input type="checkbox" id="shootSideCheckToggle" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <label class="field-label" for="sceneInput">Scene / Outfit Note</label>
+        <input id="sceneInput" type="text" class="text-input" value="" placeholder="e.g. Studio · Black Tee" />
+      </div>
+
+      <div class="console-section is-hidden" data-stage-block="SHOOT_100">
+        <div class="card-head">
+          <h2>Takes</h2>
+        </div>
+        <div id="takesList" class="takes-list"></div>
+        <button type="button" id="exportPackBtn" class="btn-export">Export Take Pack</button>
+      </div>
+
+      <!-- Balanced 5-Stage Studio Roadmap (uses clean tempo multipliers, zero ambiguous %!) -->
+      <div class="console-roadmap">
+        <div class="card-head">
+          <h2>Session Flow</h2>
+        </div>
+        <button type="button" class="roadmap-item" data-roadmap-stage="OBSERVE"><span class="rm-idx">1</span><span class="rm-name">Observe</span><span class="rm-meta">1.0×</span></button>
+        <button type="button" class="roadmap-item is-active" data-roadmap-stage="BREAKDOWN_50"><span class="rm-idx">2</span><span class="rm-name">Break Down</span><span class="rm-meta">0.5×</span></button>
+        <button type="button" class="roadmap-item" data-roadmap-stage="LOCK_GROOVE_75"><span class="rm-idx">3</span><span class="rm-name">Lock Groove</span><span class="rm-meta">0.75×</span></button>
+        <button type="button" class="roadmap-item" data-roadmap-stage="CHAIN"><span class="rm-idx">4</span><span class="rm-name">Chain</span><span class="rm-meta">0.85×</span></button>
+        <button type="button" class="roadmap-item" data-roadmap-stage="SHOOT_100"><span class="rm-idx">5</span><span class="rm-name">Shoot</span><span class="rm-meta">1.0×</span></button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Import video Modal -->
+  <div id="dropModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-labelledby="dropModalTitle">
+      <div class="card-head">
+        <h2 id="dropModalTitle">Import a video</h2>
+        <button type="button" id="closeDropBtn" class="icon-btn">✕</button>
+      </div>
+      <p class="guide-copy">Choose a local video with audio. Decoding runs on this computer.</p>
+      <form id="dropLinkForm">
+        <input id="dropLinkInput" type="file" required class="text-input" accept="video/*" />
+        <input id="dropTitleInput" type="text" class="text-input" placeholder="Optional dance name" />
+        <button type="submit" id="dropLinkSubmit" class="btn-hero">Decode Dance</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Library & Exports Modal -->
+  <div id="libraryModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-sheet modal-wide" role="dialog" aria-labelledby="libraryModalTitle">
+      <div class="card-head">
+        <h2 id="libraryModalTitle">Dance Library</h2>
+        <button type="button" id="closeLibraryBtn" class="icon-btn">✕</button>
+      </div>
+      <div id="libraryGrid" class="library-grid"></div>
+      <div class="card-head" style="margin-top:16px;">
+        <h2>Export Packs</h2>
+      </div>
+      <div id="exportsList" class="takes-list"></div>
+    </div>
+  </div>
+
+  <audio id="practiceAudio" preload="auto" muted></audio>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
